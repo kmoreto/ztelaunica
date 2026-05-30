@@ -1,0 +1,314 @@
+﻿<mvc:View
+  controllerName="ztelaunica.controller.View1"
+  xmlns:mvc="sap.ui.core.mvc"
+  xmlns="sap.m"
+  xmlns:f="sap.f"
+  xmlns:layout="sap.ui.layout"
+  xmlns:core="sap.ui.core"
+  xmlns:viz="sap.viz.ui5.controls"
+  xmlns:viz.data="sap.viz.ui5.data"
+  xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds">
+
+  <Page id="pageView1" showHeader="false">
+    <content>
+      <HBox class="sapShellTopBar" alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+        <HBox alignItems="Center" renderType="Bare" class="sapShellLeft">
+          <Image src="img/SAP-Logo.svg" width="4.8rem" class="sapShellLogo"/>
+          <Text text="Home" class="sapShellHome"/>
+          <Button icon="sap-icon://navigation-down-arrow" type="Transparent" class="sapShellPlainIcon"/>
+        </HBox>
+        <HBox alignItems="Center" renderType="Bare" class="sapShellRight">
+          <Button icon="sap-icon://search" type="Transparent" class="sapShellIcon"/>
+          <Button icon="sap-icon://discussion-2" type="Transparent" class="sapShellIcon"/>
+          <Button icon="sap-icon://show" type="Transparent" class="sapShellIcon"/>
+          <core:HTML id="jouleShellNative"
+                     content="&lt;button type=&quot;button&quot; class=&quot;sapShellJouleNative&quot; title=&quot;Joule&quot; aria-label=&quot;Joule&quot;&gt;&lt;/button&gt;"/>
+          <Button icon="sap-icon://bell" type="Transparent" class="sapShellIcon"/>
+        </HBox>
+      </HBox>
+
+      <f:DynamicPage id="dynamicPageId" toggleHeaderOnTitleClick="false">
+
+        <!-- ===== TITLE com alternÃ¢ncia Filtros/GrÃ¡ficos f===== -->
+        <f:title>
+          <f:DynamicPageTitle>
+             <f:heading>
+            <Title id="mainTitle" text="Otimizar Compras por Fornecedor "/>
+          </f:heading>
+
+            <!-- tÃ­tulo quando o header â€œsnaparâ€ -->
+            <f:snappedContent>
+              <HBox class="sapUiTinyMargin">
+                <Title level="H4"
+                  text="{= ${ui>/headerMode} === 'filters' ? 'Filtros' : 'Indicadores de Compras' }"/>
+              </HBox>
+            </f:snappedContent>
+
+            <f:actions>
+              <SegmentedButton selectedKey="{ui>/headerMode}"
+                               selectionChange=".onHeaderModeChange">
+                <items>
+                  <SegmentedButtonItem key="filters" text="Filtros"  icon="sap-icon://filter"/>
+                  <SegmentedButtonItem key="charts"  text="Graficos" icon="sap-icon://line-chart-dual-axis"/>
+                </items>
+              </SegmentedButton>
+              <Button id="btnAlertsTitle" class="alertTile"
+                      icon="sap-icon://alert"
+                      text="Alertas"
+                      type="{= ${alerts>/count} > 0 ? 'Attention' : 'Default' }"
+                      press="onToggleAlerts"/>
+              <Button id="createOrderBtn" text="Criar Pedido" type="Emphasized"
+                      press="onCreateOrder" enabled="true"/>
+            </f:actions>
+          </f:DynamicPageTitle>
+        </f:title>
+
+        <!-- ===== HEADER: Filtros OU GrÃ¡ficos ===== -->
+        <f:header>
+          <f:DynamicPageHeader pinnable="true">
+            <f:content>
+
+              <!-- BLOCO DE FILTROS -->
+              <VBox visible="{= ${ui>/headerMode} === 'filters' }"
+                    class="sapUiSmallMarginBottom">
+                <HBox alignItems="End" justifyContent="Start" wrap="Wrap" renderType="Bare">
+
+                  <VBox width="18rem" class="sapUiTinyMarginEnd">
+                    <Label text="Search" wrapping="true"/>
+                    <SearchField width="100%" placeholder="Search"
+                                 value="{filter>/query}" liveChange=".onSearch"/>
+                  </VBox>
+
+                  <VBox width="16rem" class="sapUiTinyMarginEnd">
+                    <Label text="Shortage Definition"/>
+                    <Select width="100%" selectedKey="{filter>/shortageDef}"
+                            change=".onFilterChange">
+                      <core:Item key="ordered" text="Ordered Receipts"/>
+                      <core:Item key="demand"  text="Demand"/>
+                      <core:Item key="none"    text="None"/>
+                    </Select>
+                  </VBox>
+
+                  <VBox width="12rem" class="sapUiTinyMarginEnd">
+                    <Label text="Ordered Receipts"/>
+                    <Select width="100%" selectedKey="{filter>/receiptOpt}"
+                            change=".onFilterChange">
+                      <core:Item key="all"  text="All"/>
+                      <core:Item key="open" text="Open Only"/>
+                    </Select>
+                  </VBox>
+
+                  <VBox width="14rem" class="sapUiTinyMarginEnd">
+                    <Label text="Optimal Order Date"/>
+                    <DatePicker width="100%" value="{filter>/orderDate}"
+                                valueFormat="yyyy-MM-dd" displayFormat="short"
+                                change=".onFilterChange"/>
+                  </VBox>
+
+                  <VBox width="10rem" class="sapUiTinyMarginEnd">
+                    <Label text="ABC Indicator"/>
+                    <Select width="100%" selectedKey="{filter>/abc}"
+                            change=".onFilterChange">
+                      <core:Item key=""  text="All"/>
+                      <core:Item key="A" text="A"/>
+                      <core:Item key="B" text="B"/>
+                      <core:Item key="C" text="C"/>
+                    </Select>
+                  </VBox>
+
+                  <VBox width="20rem" class="sapUiTinyMarginEnd">
+                    <Label text="Vendor"/>
+                    <MultiInput id="inpVendors"
+                      width="100%"
+                      showValueHelp="true"
+                      valueHelpRequest=".onVendorHelp"
+                      tokenUpdate=".onVendorTokensUpdate"/>
+                  </VBox>
+
+                  <VBox width="14rem" class="sapUiTinyMarginEnd">
+                    <Label text="Unit"/>
+                    <MultiComboBox width="100%" selectionFinish=".onFilterChange"
+                                   selectedKeys="{filter>/units}">
+                      <core:Item key="EA" text="EA"/>
+                      <core:Item key="KG" text="KG"/>
+                      <core:Item key="LB" text="LB"/>
+                      <core:Item key="PC" text="PC"/>
+                    </MultiComboBox>
+                  </VBox>
+
+                  <VBox width="18rem" class="sapUiTinyMarginEnd">
+                    <Label text="Sort by"/>
+                    <Select width="100%" change=".onSortChange">
+                      <core:Item key=""               text="Nenhum"/>
+                      <core:Item key="orderDays|asc"  text="Order Days â†‘"/>
+                      <core:Item key="orderDays|desc" text="Order Days â†“"/>
+                      <core:Item key="name|asc"       text="Material Name Aâ†’Z"/>
+                      <core:Item key="name|desc"      text="Material Name Zâ†’A"/>
+                      <core:Item key="vendor|asc"     text="Vendor Aâ†’Z"/>
+                      <core:Item key="vendor|desc"    text="Vendor Zâ†’A"/>
+                      <core:Item key="id|asc"         text="Material ID â†‘"/>
+                      <core:Item key="id|desc"        text="Material ID â†“"/>
+                    </Select>
+                  </VBox>
+
+                  <VBox width="10rem" class="sapUiTinyMarginStart">
+                    <Label text=" "/>
+                    <HBox>
+                      <Button text="Go"     type="Emphasized" press=".onFilterApply"/>
+                      <Button text="Limpar" class="sapUiTinyMarginBegin" press=".onFilterClear"/>
+                    </HBox>
+                  </VBox>
+
+                </HBox>
+              </VBox>
+
+              <!-- BLOCO DE GRÃFICOS (Fiori / VizFrame) -->
+              <Panel backgroundDesign="Solid"
+                     class="sapUiNoContentPadding chartsPanel"
+                     visible="{= ${ui>/headerMode} === 'charts' }">
+                <content>
+                  <HBox renderType="Bare" wrap="Wrap" justifyContent="SpaceBetween">
+
+                    <!-- KPI (dual axis) -->
+                    <viz:VizFrame id="kpiViz" width="600px" height="300px"
+                                  vizType="dual_column"
+                                  uiConfig="{applicationSet:'fiori'}">
+                      <viz:dataset>
+                        <viz.data:FlattenedDataset data="{kpi>/rows}">
+                          <viz.data:dimensions>
+                            <viz.data:DimensionDefinition name="Metric" value="{kpi>Metric}"/>
+                          </viz.data:dimensions>
+                          <viz.data:measures>
+                            <viz.data:MeasureDefinition name="Score"    value="{kpi>Score}"/>
+                            <viz.data:MeasureDefinition name="PO Items" value="{kpi>POItems}"/>
+                            <viz.data:MeasureDefinition name="PO Docs"  value="{kpi>PODocs}"/>
+                          </viz.data:measures>
+                        </viz.data:FlattenedDataset>
+                      </viz:dataset>
+                      <viz:feeds>
+                        <viz.feeds:FeedItem uid="valueAxis"  type="Measure"   values="Score"/>
+                        <viz.feeds:FeedItem uid="valueAxis2" type="Measure"   values="PO Items"/>
+                        <viz.feeds:FeedItem uid="valueAxis2" type="Measure"   values="PO Docs"/>
+                        <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Metric"/>
+                      </viz:feeds>
+                    </viz:VizFrame>
+
+                    <!-- PO items (linha) -->
+                    <viz:VizFrame id="poViz" width="580px" height="300px"
+                                  vizType="line"
+                                  uiConfig="{applicationSet:'fiori'}">
+                      <viz:dataset>
+                        <viz.data:FlattenedDataset data="{po>/rows}">
+                          <viz.data:dimensions>
+                            <viz.data:DimensionDefinition name="Week" value="{po>Week}"/>
+                          </viz.data:dimensions>
+                          <viz.data:measures>
+                            <viz.data:MeasureDefinition name="Items" value="{po>Items}"/>
+                          </viz.data:measures>
+                        </viz.data:FlattenedDataset>
+                      </viz:dataset>
+                      <viz:feeds>
+                        <viz.feeds:FeedItem uid="valueAxis" type="Measure"   values="Items"/>
+                        <viz.feeds:FeedItem uid="categoryAxis" type="Dimension" values="Week"/>
+                      </viz:feeds>
+                    </viz:VizFrame>
+
+                    <!-- Resumo -->
+                    <VBox width="360px" class="sapUiSmallMargin">
+                      <Title level="H4" text="Acordos Comerciais"/>
+                      <ObjectStatus title="Consumido"
+                        text="{
+                          parts:[{path:'summary>/consumedValue'},{path:'summary>/currency'}],
+                          type:'sap.ui.model.type.Currency'
+                        }"/>
+                      <ObjectStatus title="Planejado" state="Success"
+                        text="{
+                          parts:[{path:'summary>/balance'},{path:'summary>/currency'}],
+                          type:'sap.ui.model.type.Currency'
+                        }"/>
+                      <ProgressIndicator percentValue="{summary>/consumptionPct}"
+                                         displayValue="{= ${summary>/consumptionPct} + '%'}"/>
+                    </VBox>
+
+                  </HBox>
+                </content>
+              </Panel>
+
+              <!-- Inserir alert tiles aqui (fragment) - visÃ­vel apenas quando ui>/showAlerts for true -->
+              <VBox visible="{ui>/showAlerts}" class="alertTilesContainer">
+                <core:Fragment fragmentName="ztelaunica.fragments.AlertTiles" type="XML"/>
+              </VBox>
+
+            </f:content>
+          </f:DynamicPageHeader>
+        </f:header>
+
+        <!-- ===== CONTENT: TABELA ===== -->
+        <f:content>
+          <Panel backgroundDesign="Transparent"
+                 visible="{ui>/showAlerts}"
+                 class="sapUiNoContentPadding sapUiMediumMarginTop tableSection">
+            <content>
+              <Table id="materialsTable"
+                     mode="MultiSelect"
+                     selectionChange=".onSelectionChange"
+                     itemPress=".onItemPress"
+                     updateFinished=".onTableUpdateFinished"
+                     items="{path: 'materials>/items'}"
+                     growing="true" growingThreshold="10">
+
+                <columns>
+                  <Column><Text text="LeadTime"/></Column>
+                  <Column><Text text="Material"/></Column>
+                  <Column><Text text="Data de Entrega "/></Column>
+                  <Column><Text text="Data de reabastecimento"/></Column>
+                  <Column><Text text="Fornecedor"/></Column>
+                  <Column><Text text="Fornecedor Alternativo"/></Column>
+                  <Column hAlign="Center"><Text text="Quantidade Sugerida"/></Column>
+                  <Column hAlign="Center"><Text text="Disponibilidade do estoque (prÃ³ximos 30 dias)"/></Column>
+                  <Column hAlign="Center"><Text text="Add Pedido"/></Column>
+                </columns>
+
+                <items>
+                  <ColumnListItem vAlign="Middle" type="Navigation">
+                    <cells>
+                      <ObjectNumber emphasized="false" number="{materials>orderDays}" unit="days"/>
+                      <ObjectIdentifier title="{materials>id}" text="{materials>name}"/>
+                      <Text text="{materials>deliveryDate}"/>
+                      <Text text="{materials>replDate}"/>
+                      <Text text="{materials>vendor}"/>
+                      <ObjectIdentifier title="{materials>altVendorName}" text="{materials>altVendorId}"/>
+                      <ObjectNumber number="{materials>proposedQty}" unit="{materials>unit}"/>
+                      <!-- micro-grÃ¡fico em Chart.js por linha (mantido) -->
+                      <!-- antes (remova) -->
+                      <!--
+                      <core:HTML content='&lt;div class=&quot;chart-container&quot;&gt;
+                        &lt;canvas id=&quot;chart-{materials>id}&quot;&gt;&lt;/canvas&gt;
+                      &lt;/div&gt;'/>
+                      -->
+
+                      <!-- depois (barra Fiori) -->
+                      <ProgressIndicator
+                        percentValue="{materials>availabilityPct}"
+                        displayValue="{= ${materials>availabilityPct} + ' %'}"
+                        width="12rem"
+                        state="{
+                          = ${materials>availabilityPct} >= 80 ? 'Success'
+                            : (${materials>availabilityPct} >= 50 ? 'Information' : 'Warning')
+                        }"/>
+                      <Button icon="sap-icon://add" tooltip="Adicionar este material" press=".onAddSingleToOrder"/>
+                    </cells>
+                  </ColumnListItem>
+                </items>
+
+              </Table>
+            </content>
+          </Panel>
+        </f:content>
+
+      </f:DynamicPage>
+    </content>
+  </Page>
+</mvc:View>
+
+
